@@ -44,3 +44,5 @@ next-env.d.ts
 # 개인 메모 (키·비밀번호 보관용) — 절대 커밋 금지
 database_set.txt
 *.secret.txt
+account_set.txt
+*_set.txt
