@@ -6,7 +6,7 @@ import { updateSettingsAction } from "../actions";
 
 const BACKUPS = [
   ["reservations", "전체 상담 기록", "모든 예약 · 상태 · 상담 목적 · 메모"],
-  ["students", "학생 목록", "학번 · 이름 · 연락처 · 상담 횟수"],
+  ["students", "학생 목록", "학번 · 이름 · 상담 횟수"],
   ["slots", "상담 시간대", "만든 시간대와 신청 현황"],
   ["types", "상담 유형", "유형 목록과 사용 여부"],
 ] as const;

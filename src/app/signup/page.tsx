@@ -31,10 +31,6 @@ export default async function SignupPage() {
             <input id="name" name="name" className="input" autoComplete="name" required />
           </div>
         </div>
-        <div>
-          <label className="label" htmlFor="phone">연락처</label>
-          <input id="phone" name="phone" type="tel" className="input" placeholder="010-1234-5678" autoComplete="tel" required />
-        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="password">비밀번호</label>
@@ -51,8 +47,8 @@ export default async function SignupPage() {
             <ShieldCheck size={14} /> 개인정보 수집·이용 안내
           </div>
           <ul className="space-y-0.5">
-            <li>· 수집 항목: 학번, 이름, 연락처, 상담 신청 내용</li>
-            <li>· 이용 목적: 상담 예약 확인 및 연락</li>
+            <li>· 수집 항목: 학번, 이름, 상담 신청 내용</li>
+            <li>· 이용 목적: 상담 예약 확인 및 진행</li>
             <li>· 보관 기간: 졸업 또는 탈퇴 요청 시까지 (요청 시 즉시 삭제)</li>
           </ul>
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">

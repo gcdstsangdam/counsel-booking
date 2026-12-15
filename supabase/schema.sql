@@ -13,10 +13,11 @@ create table if not exists public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   student_no  text not null unique,           -- 학번 (관리자는 'admin')
   name        text not null,
-  phone       text not null default '',
   role        text not null default 'student' check (role in ('student', 'admin')),
   created_at  timestamptz not null default now()
 );
+-- 연락처(phone) 항목 제거: 예전 DB에 남아 있으면 삭제
+alter table public.profiles drop column if exists phone;
 
 -- 상담 유형 (관리자가 수정 가능)
 create table if not exists public.counseling_types (
@@ -94,12 +95,11 @@ returns trigger
 language plpgsql security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, student_no, name, phone)
+  insert into public.profiles (id, student_no, name)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'student_no', split_part(new.email, '@', 1)),
-    coalesce(new.raw_user_meta_data->>'name', ''),
-    coalesce(new.raw_user_meta_data->>'phone', '')
+    coalesce(new.raw_user_meta_data->>'name', '')
   );
   return new;
 end;
@@ -296,7 +296,7 @@ alter table public.slots            enable row level security;
 alter table public.reservations     enable row level security;
 alter table public.settings         enable row level security;
 
--- profiles: 본인 또는 관리자만 조회. 학생은 이름/연락처만 수정 가능(역할 변경 불가)
+-- profiles: 본인 또는 관리자만 조회. 학생은 이름만 수정 가능(역할 변경 불가)
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated
   using (id = auth.uid() or public.is_admin());
@@ -305,7 +305,7 @@ create policy profiles_update on public.profiles for update to authenticated
   using (id = auth.uid() or public.is_admin())
   with check (id = auth.uid() or public.is_admin());
 revoke insert, update, delete on public.profiles from anon, authenticated;
-grant update (name, phone) on public.profiles to authenticated;
+grant update (name) on public.profiles to authenticated;
 
 -- counseling_types: 로그인 사용자 조회, 관리자만 수정
 drop policy if exists types_select on public.counseling_types;

@@ -19,7 +19,7 @@ const supabase = createClient(url, key, { auth: { persistSession: false } });
 
 let { data: created, error } = await supabase.auth.admin.createUser({
   email, password, email_confirm: true,
-  user_metadata: { student_no: "admin", name: "상담 선생님", phone: "" },
+  user_metadata: { student_no: "admin", name: "상담 선생님" },
 });
 let userId = created?.user?.id;
 

@@ -39,7 +39,7 @@ export function ReservationTable({
               </td>
               <td className="whitespace-nowrap">
                 <div className="font-medium">{r.profiles?.name ?? "(삭제된 학생)"}</div>
-                <div className="text-xs text-slate-400">{r.profiles?.student_no} · {r.profiles?.phone}</div>
+                <div className="text-xs text-slate-400">{r.profiles?.student_no}</div>
               </td>
               <td className="whitespace-nowrap text-slate-600">
                 {r.counseling_types?.name}

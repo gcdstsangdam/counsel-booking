@@ -35,7 +35,7 @@ async function tryq(sql, params) {
 // 사용자 생성 (트리거로 profiles 생성)
 const mk = async (sno, name) => (await db.query(
   `insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
-  [`${sno}@x.com`, { student_no: sno, name, phone: "010-0000-0000" }])).rows[0].id;
+  [`${sno}@x.com`, { student_no: sno, name }])).rows[0].id;
 const admin = await mk("admin", "관리자");
 const s1 = await mk("20301", "김학생");
 const s2 = await mk("20302", "이학생");

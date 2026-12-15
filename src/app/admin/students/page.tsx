@@ -6,7 +6,7 @@ import { kstDateKey } from "@/lib/format";
 import { deleteStudentAction, resetPasswordAction } from "../actions";
 
 type StudentRow = {
-  id: string; student_no: string; name: string; phone: string; created_at: string;
+  id: string; student_no: string; name: string; created_at: string;
   reservations: { count: number }[];
 };
 
@@ -16,7 +16,7 @@ export default async function AdminStudents({ searchParams }: PageProps<"/admin/
   const supabase = await createClient();
   let req = supabase
     .from("profiles")
-    .select("id, student_no, name, phone, created_at, reservations(count)")
+    .select("id, student_no, name, created_at, reservations(count)")
     .eq("role", "student")
     .order("student_no");
   if (query) {
@@ -46,14 +46,13 @@ export default async function AdminStudents({ searchParams }: PageProps<"/admin/
         <div className="card overflow-x-auto p-0">
           <table className="table-base">
             <thead>
-              <tr><th>학번</th><th>이름</th><th>연락처</th><th>신청</th><th>가입일</th><th>비밀번호 초기화</th><th></th></tr>
+              <tr><th>학번</th><th>이름</th><th>신청</th><th>가입일</th><th>비밀번호 초기화</th><th></th></tr>
             </thead>
             <tbody>
               {students.map((s) => (
                 <tr key={s.id}>
                   <td className="font-semibold tabular-nums">{s.student_no}</td>
                   <td>{s.name}</td>
-                  <td className="whitespace-nowrap tabular-nums text-slate-600">{s.phone}</td>
                   <td className="tabular-nums">{s.reservations[0]?.count ?? 0}회</td>
                   <td className="whitespace-nowrap text-slate-500 tabular-nums">{kstDateKey(s.created_at)}</td>
                   <td>

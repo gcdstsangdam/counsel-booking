@@ -15,7 +15,7 @@ export async function fetchReservations(f: ReservationFilter): Promise<AdminRese
   let query = supabase
     .from("reservations")
     .select(
-      "id, student_id, status, method, purpose, admin_memo, created_at, slots!inner(starts_at, ends_at), profiles(student_no, name, phone), counseling_types(name)",
+      "id, student_id, status, method, purpose, admin_memo, created_at, slots!inner(starts_at, ends_at), profiles(student_no, name), counseling_types(name)",
     );
   if (f.status && STATUSES.includes(f.status as ReservationStatus)) query = query.eq("status", f.status);
   const from = parseDateKey(f.from);

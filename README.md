@@ -40,7 +40,7 @@ src/app/                   페이지 (reserve, my, admin/...)
 ### DB 구조 (관계형)
 
 ```
-auth.users ─1:1─ profiles (학번, 이름, 연락처, role)
+auth.users ─1:1─ profiles (학번, 이름, role)
                     │ 1:N
 slots (시간대) ─1:N─ reservations (예약) ─N:1─ counseling_types (상담 유형)
 settings (단일 행: 자동 마감 시간, 안내 문구)

@@ -114,15 +114,9 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
         <ActionForm action={updateProfileAction} className="card space-y-4">
           <h2 className="section-title flex items-center gap-2"><UserRound size={18} className="text-slate-400" /> 내 정보</h2>
           <div className="text-sm text-slate-500">학번 <span className="font-medium text-slate-800">{me.student_no}</span></div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="name">이름</label>
-              <input id="name" name="name" defaultValue={me.name} className="input" required />
-            </div>
-            <div>
-              <label className="label" htmlFor="phone">연락처</label>
-              <input id="phone" name="phone" defaultValue={me.phone} className="input" required />
-            </div>
+          <div>
+            <label className="label" htmlFor="name">이름</label>
+            <input id="name" name="name" defaultValue={me.name} className="input" required />
           </div>
           <SubmitButton className="btn-secondary">저장</SubmitButton>
         </ActionForm>

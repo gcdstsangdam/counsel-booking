@@ -4,7 +4,6 @@ export type Profile = {
   id: string;
   student_no: string;
   name: string;
-  phone: string;
   role: Role;
   created_at: string;
 };
@@ -44,7 +43,7 @@ export type ReservationRow = {
   admin_memo: string;
   created_at: string;
   slots: { starts_at: string; ends_at: string } | null;
-  profiles: { student_no: string; name: string; phone: string } | null;
+  profiles: { student_no: string; name: string } | null;
   counseling_types: { name: string } | null;
 };
 

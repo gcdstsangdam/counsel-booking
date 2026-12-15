@@ -28,11 +28,9 @@ export async function changePasswordAction(_: ActionState, fd: FormData): Promis
 export async function updateProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const me = await requireUser();
   const name = String(fd.get("name") ?? "").trim();
-  const phone = String(fd.get("phone") ?? "").trim();
   if (!name || name.length > 30) return { ok: false, message: "이름을 확인하세요." };
-  if (!/^[0-9-]{9,14}$/.test(phone)) return { ok: false, message: "연락처를 확인하세요." };
   const supabase = await createClient();
-  const { error } = await supabase.from("profiles").update({ name, phone }).eq("id", me.id);
+  const { error } = await supabase.from("profiles").update({ name }).eq("id", me.id);
   if (error) return { ok: false, message: "저장에 실패했습니다." };
   refresh();
   return { ok: true, message: "저장되었습니다." };
