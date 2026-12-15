@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarHeart, LogOut } from "lucide-react";
 import { getProfile } from "@/lib/auth";
+import { NavLink } from "@/components/nav-link";
 import { logoutAction } from "./auth-actions";
 import "./globals.css";
 
@@ -21,44 +23,61 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex min-h-full flex-col">
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link href="/" className="text-lg font-bold text-brand-700">
-              상담 예약
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
+            <Link href="/" className="flex shrink-0 items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
+                <CalendarHeart size={18} />
+              </span>
+              <span className="text-[15px] font-bold tracking-tight">상담 예약</span>
             </Link>
-            <nav className="flex flex-1 flex-wrap items-center gap-4 text-sm">
+
+            <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
               {profile?.role === "student" && (
                 <>
-                  <Link href="/reserve" className="hover:text-brand-600">예약하기</Link>
-                  <Link href="/my" className="hover:text-brand-600">내 예약</Link>
+                  <NavLink href="/reserve">예약하기</NavLink>
+                  <NavLink href="/my">내 예약</NavLink>
                 </>
               )}
-              {profile?.role === "admin" && (
-                <Link href="/admin" className="hover:text-brand-600">관리자 페이지</Link>
-              )}
+              {profile?.role === "admin" && <NavLink href="/admin">관리자 페이지</NavLink>}
             </nav>
-            <div className="flex items-center gap-3 text-sm">
+
+            <div className="flex shrink-0 items-center gap-2">
               {profile ? (
                 <>
-                  <span className="text-slate-600">
-                    {profile.name}
-                    {profile.role === "student" && ` (${profile.student_no})`}
+                  <span className="hidden items-center gap-2 sm:flex">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
+                      {profile.name.slice(0, 1)}
+                    </span>
+                    <span className="text-sm">
+                      <span className="font-medium">{profile.name}</span>
+                      <span className="ml-1 text-slate-400">
+                        {profile.role === "admin" ? "관리자" : profile.student_no}
+                      </span>
+                    </span>
                   </span>
                   <form action={logoutAction}>
-                    <button className="btn-sm">로그아웃</button>
+                    <button className="btn-ghost h-9 px-3" title="로그아웃">
+                      <LogOut size={16} />
+                      <span className="hidden sm:inline">로그아웃</span>
+                    </button>
                   </form>
                 </>
               ) : (
                 <>
-                  <Link href="/login" className="hover:text-brand-600">로그인</Link>
-                  <Link href="/signup" className="btn-primary !py-1.5">회원가입</Link>
+                  <Link href="/login" className="btn-ghost h-9 px-3">로그인</Link>
+                  <Link href="/signup" className="btn-primary h-9 px-3">회원가입</Link>
                 </>
               )}
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
-        <footer className="py-6 text-center text-xs text-slate-400">상담 예약 시스템</footer>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+
+        <footer className="border-t border-slate-200/80 py-6 text-center text-xs text-slate-400">
+          학생 상담 예약 시스템
+        </footer>
       </body>
     </html>
   );

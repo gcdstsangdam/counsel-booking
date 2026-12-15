@@ -1,5 +1,8 @@
+import Link from "next/link";
+import { Download, Search } from "lucide-react";
 import { fetchReservations } from "@/lib/admin-queries";
 import { STATUS_LABEL, kstDateKey } from "@/lib/format";
+import { PageHeader } from "@/components/page-header";
 import type { ReservationStatus } from "@/lib/types";
 import { ReservationTable } from "../reservation-table";
 
@@ -15,42 +18,53 @@ export default async function AdminReservations({ searchParams }: PageProps<"/ad
   };
   const rows = await fetchReservations(filter);
   const qs = new URLSearchParams(filter).toString();
+  const statusTabs: [string, string][] = [["", "전체"], ...(Object.entries(STATUS_LABEL) as [ReservationStatus, string][])];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">예약 관리</h1>
-        <a href={`/admin/reservations/export?${qs}`} className="btn-secondary">엑셀(CSV) 내려받기</a>
+    <>
+      <PageHeader title="예약 관리" desc="상태를 바꾸고 메모를 남길 수 있어요. 메모는 학생에게 보이지 않아요.">
+        <a href={`/admin/reservations/export?${qs}`} className="btn-secondary"><Download size={16} /> 현재 목록 CSV</a>
+      </PageHeader>
+
+      <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+        {statusTabs.map(([s, label]) => {
+          const p = new URLSearchParams({ ...filter, status: s }).toString();
+          const active = filter.status === s;
+          return (
+            <Link
+              key={s || "all"}
+              href={`/admin/reservations?${p}`}
+              className={`rounded-lg px-3 py-1.5 text-sm whitespace-nowrap transition ${active ? "bg-white font-semibold text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+            >
+              {label}
+            </Link>
+          );
+        })}
       </div>
 
-      <form className="card flex flex-wrap items-end gap-3" method="get">
+      <form className="card flex flex-wrap items-end gap-3 p-4" method="get">
+        <input type="hidden" name="status" value={filter.status} />
         <div>
-          <label className="label" htmlFor="status">상태</label>
-          <select id="status" name="status" defaultValue={filter.status} className="input">
-            <option value="">전체</option>
-            {(Object.keys(STATUS_LABEL) as ReservationStatus[]).map((s) => (
-              <option key={s} value={s}>{STATUS_LABEL[s]}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="from">시작일</label>
+          <label className="label text-xs" htmlFor="from">시작일</label>
           <input id="from" type="date" name="from" defaultValue={filter.from} className="input" />
         </div>
         <div>
-          <label className="label" htmlFor="to">종료일</label>
+          <label className="label text-xs" htmlFor="to">종료일</label>
           <input id="to" type="date" name="to" defaultValue={filter.to} className="input" />
         </div>
-        <div className="min-w-40 flex-1">
-          <label className="label" htmlFor="q">이름/학번 검색</label>
-          <input id="q" name="q" defaultValue={filter.q} className="input" />
+        <div className="min-w-48 flex-1">
+          <label className="label text-xs" htmlFor="q">이름 / 학번</label>
+          <div className="relative">
+            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
+            <input id="q" name="q" defaultValue={filter.q} className="input pl-9" placeholder="검색" />
+          </div>
         </div>
         <button className="btn-primary">조회</button>
-        <a href="/admin/reservations?from=" className="btn-secondary">전체 기간</a>
+        <Link href={`/admin/reservations?from=&status=${filter.status}`} className="btn-ghost">전체 기간</Link>
       </form>
 
-      <p className="text-sm text-slate-500">총 {rows.length}건</p>
+      <p className="text-sm text-slate-500">총 <b className="text-slate-800">{rows.length}</b>건</p>
       <ReservationTable rows={rows} />
-    </div>
+    </>
   );
 }

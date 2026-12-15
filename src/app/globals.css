@@ -1,50 +1,103 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe7ff;
-  --color-brand-500: #3b6fe0;
-  --color-brand-600: #2c58c4;
-  --color-brand-700: #22459c;
+  --font-sans: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --color-brand-50: #f0f3ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-500: #5b6cf0;
+  --color-brand-600: #4655e0;
+  --color-brand-700: #3a45bd;
+  --color-canvas: #f6f7fb;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900;
+  @apply bg-canvas text-slate-900;
+  letter-spacing: -0.01em;
+}
+
+/* 버튼 기본형: 다른 버튼 클래스에서 @apply btn 으로 재사용 */
+@utility btn {
+  @apply inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @layer components {
+  /* 카드 */
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+    @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
   }
+  .card-header {
+    @apply flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4;
+  }
+
+  /* 버튼 */
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:ring-brand-200;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-slate-200;
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 focus-visible:ring-slate-200;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50;
+    @apply btn h-9 border border-rose-200 bg-white px-3 text-rose-600 hover:bg-rose-50 focus-visible:ring-rose-100;
   }
   .btn-sm {
-    @apply inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50;
+    @apply inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-slate-700 transition hover:bg-slate-50 disabled:opacity-50;
   }
+  .btn-icon {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50;
+  }
+
+  /* 입력 */
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+    @apply h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+  }
+  textarea.input {
+    @apply h-auto py-2.5 leading-relaxed;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-slate-700;
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
   }
+  .hint {
+    @apply mt-1.5 text-xs text-slate-500;
+  }
+
+  /* 제목 */
   .page-title {
-    @apply text-2xl font-bold tracking-tight;
+    @apply text-2xl font-bold tracking-tight text-slate-900;
   }
+  .page-desc {
+    @apply mt-1 text-sm text-slate-500;
+  }
+  .section-title {
+    @apply text-base font-semibold text-slate-900;
+  }
+
+  /* 표 */
   .table-base {
     @apply w-full text-left text-sm;
   }
   .table-base th {
-    @apply border-b border-slate-200 bg-slate-50 px-3 py-2 font-medium whitespace-nowrap text-slate-600;
+    @apply border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-xs font-medium whitespace-nowrap text-slate-500;
   }
   .table-base td {
-    @apply border-b border-slate-100 px-3 py-2 align-top;
+    @apply border-b border-slate-100 px-4 py-3 align-top;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table-base tbody tr {
+    @apply transition hover:bg-slate-50/60;
+  }
+
+  /* 빈 상태 */
+  .empty {
+    @apply flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-500;
   }
 }

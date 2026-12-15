@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/auth";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { AuthCard } from "@/components/auth-card";
 import { loginAction } from "../auth-actions";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -9,25 +10,29 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next } = await searchParams;
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="page-title mb-6 text-center">로그인</h1>
-      <ActionForm action={loginAction} className="card space-y-4">
+    <AuthCard
+      title="로그인"
+      desc="학번과 비밀번호를 입력하세요."
+      footer={
+        <>
+          계정이 없나요?{" "}
+          <Link href="/signup" className="font-semibold text-brand-600 hover:underline">회원가입</Link>
+          <p className="mt-2 text-xs text-slate-400">비밀번호를 잊었다면 상담 선생님께 초기화를 요청하세요.</p>
+        </>
+      }
+    >
+      <ActionForm action={loginAction} className="space-y-4">
         <input type="hidden" name="next" value={typeof next === "string" ? next : ""} />
         <div>
           <label className="label" htmlFor="student_no">학번</label>
-          <input id="student_no" name="student_no" className="input" autoComplete="username" required />
+          <input id="student_no" name="student_no" className="input h-11" autoComplete="username" required autoFocus />
         </div>
         <div>
           <label className="label" htmlFor="password">비밀번호</label>
-          <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
+          <input id="password" name="password" type="password" className="input h-11" autoComplete="current-password" required />
         </div>
-        <SubmitButton className="btn-primary w-full">로그인</SubmitButton>
+        <SubmitButton className="btn-primary h-11 w-full">로그인</SubmitButton>
       </ActionForm>
-      <p className="mt-4 text-center text-sm text-slate-600">
-        계정이 없나요? <Link href="/signup" className="font-medium text-brand-600">회원가입</Link>
-        <br />
-        비밀번호를 잊었다면 상담 선생님께 초기화를 요청하세요.
-      </p>
-    </div>
+    </AuthCard>
   );
 }

@@ -12,12 +12,13 @@ export const STATUS_LABEL: Record<ReservationStatus, string> = {
 };
 
 export const STATUS_STYLE: Record<ReservationStatus, string> = {
-  pending: "bg-amber-100 text-amber-800",
-  approved: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-rose-100 text-rose-800",
-  cancelled: "bg-slate-200 text-slate-600",
-  completed: "bg-sky-100 text-sky-800",
-  no_show: "bg-slate-200 text-slate-600",
+  // 달력 칸 안의 작은 일정 표시용
+  pending: "border-l-2 border-amber-400 bg-amber-50 text-amber-800",
+  approved: "border-l-2 border-emerald-500 bg-emerald-50 text-emerald-800",
+  rejected: "border-l-2 border-rose-400 bg-rose-50 text-rose-700",
+  cancelled: "border-l-2 border-slate-300 bg-slate-100 text-slate-500",
+  completed: "border-l-2 border-sky-500 bg-sky-50 text-sky-800",
+  no_show: "border-l-2 border-slate-300 bg-slate-100 text-slate-500",
 };
 
 export const METHODS = ["대면", "전화", "온라인"] as const;
