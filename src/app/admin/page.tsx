@@ -9,8 +9,10 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { ReservationTable } from "./reservation-table";
 
-// 달력에 표시할 상태 (거절·취소는 날짜 상세 목록에서만 보임)
+// 실제로 진행되는 상담 (통계·개수용). 거절·취소도 달력에는 취소선으로 함께 표시
 const SHOWN = ["pending", "approved", "completed", "no_show"];
+const byActiveFirst = (a: { status: string }, b: { status: string }) =>
+  Number(!SHOWN.includes(a.status)) - Number(!SHOWN.includes(b.status));
 
 export default async function AdminDashboard({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
@@ -95,6 +97,8 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />승인 대기</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />확정</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-500" />완료</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-300" /><s>거절</s></span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-300" /><s>취소</s></span>
           </div>
         </div>
 
@@ -107,7 +111,8 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           {cells.map((d, i) => {
             const edge = (i + 1) % 7 === 0 ? "" : "border-r";
             if (!d) return <div key={`b${i}`} className={`min-h-16 border-b border-slate-100 bg-slate-50/40 sm:min-h-28 ${edge}`} />;
-            const list = (resByDay.get(d) ?? []).filter((r) => SHOWN.includes(r.status));
+            const all = [...(resByDay.get(d) ?? [])].sort(byActiveFirst);
+            const list = all.filter((r) => SHOWN.includes(r.status));
             const slots = slotsByDay.get(d) ?? 0;
             const isToday = d === today;
             const isSel = d === selected;
@@ -133,12 +138,12 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
                   </div>
                 )}
                 <ul className="mt-1 hidden space-y-0.5 sm:block">
-                  {list.slice(0, 3).map((r) => (
+                  {all.slice(0, 3).map((r) => (
                     <li key={r.id} className={`truncate rounded px-1.5 py-0.5 text-[11px] leading-tight ${STATUS_STYLE[r.status]}`}>
                       <span className="tabular-nums">{r.slots && kstTime(r.slots.starts_at)}</span> {r.profiles?.name}
                     </li>
                   ))}
-                  {list.length > 3 && <li className="px-1.5 text-[11px] font-medium text-slate-400">+{list.length - 3}건</li>}
+                  {all.length > 3 && <li className="px-1.5 text-[11px] font-medium text-slate-400">+{all.length - 3}건</li>}
                 </ul>
               </Link>
             );

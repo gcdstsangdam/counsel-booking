@@ -169,6 +169,7 @@ export default async function AdminSlots({ searchParams }: PageProps<"/admin/slo
                 <ul className="divide-y divide-slate-100">
                   {list.map((s) => {
                     const active = s.reservations.filter((r) => ["pending", "approved"].includes(r.status));
+                    const dropped = s.reservations.filter((r) => ["rejected", "cancelled"].includes(r.status));
                     const full = active.length >= s.capacity;
                     const autoClosed = new Date(s.starts_at).getTime() - closeMs <= now;
                     const state = s.is_closed ? "수동 마감" : full ? "정원 마감" : autoClosed ? "기간 마감" : "예약 가능";
@@ -178,7 +179,14 @@ export default async function AdminSlots({ searchParams }: PageProps<"/admin/slo
                         <span className={`w-20 rounded-full py-0.5 text-center text-xs font-medium ring-1 ring-inset ${STATE_TONE[state]}`}>{state}</span>
                         <span className="w-14 text-slate-500 tabular-nums">{active.length}/{s.capacity}명</span>
                         <span className="min-w-32 flex-1 truncate text-slate-600">
-                          {active.map((r) => `${r.profiles?.name}${r.status === "pending" ? "(대기)" : ""}`).join(", ") || <span className="text-slate-300">신청 없음</span>}
+                          {active.map((r) => `${r.profiles?.name}${r.status === "pending" ? "(대기)" : ""}`).join(", ") || (dropped.length === 0 && <span className="text-slate-300">신청 없음</span>)}
+                          {dropped.length > 0 && (
+                            <span className="ml-2 text-xs text-slate-400">
+                              {dropped.map((r) => (
+                                <s key={r.id} className="mr-1.5">{r.profiles?.name ?? "(삭제된 학생)"}({r.status === "rejected" ? "거절" : "취소"})</s>
+                              ))}
+                            </span>
+                          )}
                           {s.note && <span className="ml-2 text-xs text-slate-400">· {s.note}</span>}
                         </span>
                         <div className="flex items-center gap-1.5">
