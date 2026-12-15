@@ -75,8 +75,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
 
-        <footer className="border-t border-slate-200/80 py-6 text-center text-xs text-slate-400">
-          학생 상담 예약 시스템
+        <footer className="border-t border-slate-200/80 py-8 text-center text-base font-medium text-slate-500">
+          made by. 61st 이현준
         </footer>
       </body>
     </html>
