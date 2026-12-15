@@ -1,0 +1,22 @@
+# Supabase 무료 플랜은 7일간 요청이 없으면 프로젝트가 일시정지됩니다.
+# 3일마다 가벼운 요청(ping)을 보내 방학 중에도 깨어 있게 유지합니다.
+# GitHub 저장소 → Settings → Secrets and variables → Actions 에
+# SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY 두 값을 등록하세요.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "0 0 */3 * *" # 3일마다 09:00 (KST)
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          curl --fail --silent --show-error -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}'
