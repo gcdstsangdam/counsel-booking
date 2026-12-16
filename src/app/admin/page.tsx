@@ -1,18 +1,16 @@
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Download, Hourglass, Sun, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { fetchReservations } from "@/lib/admin-queries";
+import { fetchPeriods, fetchReservations, whoName } from "@/lib/admin-queries";
 import {
-  STATUS_STYLE, WEEKDAYS, addDays, kstDateKey, kstDateLabel, kstMidnightISO, kstTime,
+  STATUS_STYLE, WEEKDAYS, addDays, kstDateKey, kstDateLabel, periodName,
   parseDateKey, parseMonth, shiftMonth, weekday,
 } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
+import type { CounselingType } from "@/lib/types";
 import { ReservationTable } from "./reservation-table";
+import { WalkinForm } from "./walkin-form";
 
-// 실제로 진행되는 상담 (통계·개수용). 거절·취소도 달력에는 취소선으로 함께 표시
-const SHOWN = ["pending", "approved", "completed", "no_show"];
-const byActiveFirst = (a: { status: string }, b: { status: string }) =>
-  Number(!SHOWN.includes(a.status)) - Number(!SHOWN.includes(b.status));
 
 export default async function AdminDashboard({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
@@ -25,28 +23,30 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const selected = requested && requested.startsWith(month) ? requested : today.startsWith(month) ? today : null;
 
   const supabase = await createClient();
-  const [monthRows, pending, { data: slotData }, { count: studentCount }] = await Promise.all([
+  const [monthRows, pending, { data: slotData }, { count: studentCount }, periods, { data: typeData }] = await Promise.all([
     fetchReservations({ from: monthStart, to: monthEnd }),
     fetchReservations({ status: "pending", from: today }),
-    supabase.from("slots").select("starts_at")
-      .gte("starts_at", kstMidnightISO(monthStart)).lt("starts_at", kstMidnightISO(nextMonthStart)),
+    supabase.from("slots").select("slot_date").gte("slot_date", monthStart).lte("slot_date", monthEnd),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
+    fetchPeriods(),
+    supabase.from("counseling_types").select("*").eq("is_active", true).order("sort_order"),
   ]);
+  const types = (typeData ?? []) as CounselingType[];
 
   const resByDay = new Map<string, typeof monthRows>();
   for (const r of monthRows) {
     if (!r.slots) continue;
-    const k = kstDateKey(r.slots.starts_at);
+    const k = r.slots.slot_date;
     resByDay.set(k, [...(resByDay.get(k) ?? []), r]);
   }
   const slotsByDay = new Map<string, number>();
   for (const s of slotData ?? []) {
-    const k = kstDateKey(s.starts_at);
+    const k = s.slot_date;
     slotsByDay.set(k, (slotsByDay.get(k) ?? 0) + 1);
   }
 
-  const todayActive = (resByDay.get(today) ?? []).filter((r) => SHOWN.includes(r.status));
-  const monthActive = monthRows.filter((r) => SHOWN.includes(r.status));
+  const todayActive = resByDay.get(today) ?? [];
+  const monthActive = monthRows;
   const selectedRows = selected ? resByDay.get(selected) ?? [] : [];
 
   const cells: (string | null)[] = [
@@ -97,8 +97,6 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />승인 대기</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />확정</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-500" />완료</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-300" /><s>거절</s></span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-300" /><s>취소</s></span>
           </div>
         </div>
 
@@ -111,8 +109,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           {cells.map((d, i) => {
             const edge = (i + 1) % 7 === 0 ? "" : "border-r";
             if (!d) return <div key={`b${i}`} className={`min-h-16 border-b border-slate-100 bg-slate-50/40 sm:min-h-28 ${edge}`} />;
-            const all = [...(resByDay.get(d) ?? [])].sort(byActiveFirst);
-            const list = all.filter((r) => SHOWN.includes(r.status));
+            const list = resByDay.get(d) ?? [];
             const slots = slotsByDay.get(d) ?? 0;
             const isToday = d === today;
             const isSel = d === selected;
@@ -138,12 +135,12 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
                   </div>
                 )}
                 <ul className="mt-1 hidden space-y-0.5 sm:block">
-                  {all.slice(0, 3).map((r) => (
+                  {list.slice(0, 3).map((r) => (
                     <li key={r.id} className={`truncate rounded px-1.5 py-0.5 text-[11px] leading-tight ${STATUS_STYLE[r.status]}`}>
-                      <span className="tabular-nums">{r.slots && kstTime(r.slots.starts_at)}</span> {r.profiles?.name}
+                      <span className="font-semibold">{periodName(r.slots)}</span> {whoName(r)}
                     </li>
                   ))}
-                  {all.length > 3 && <li className="px-1.5 text-[11px] font-medium text-slate-400">+{all.length - 3}건</li>}
+                  {list.length > 3 && <li className="px-1.5 text-[11px] font-medium text-slate-400">+{list.length - 3}건</li>}
                 </ul>
               </Link>
             );
@@ -156,7 +153,8 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           <h2 className="section-title">
             {kstDateLabel(`${selected}T12:00:00+09:00`)} <span className="text-slate-400">{selectedRows.length}건</span>
           </h2>
-          <ReservationTable rows={selectedRows} emptyText="이 날짜에는 상담 신청이 없어요." />
+          <ReservationTable rows={selectedRows} periods={periods} emptyText="이 날짜에는 상담 신청이 없어요." />
+          <WalkinForm periods={periods.filter((p) => p.is_active)} types={types} defaultDate={selected} />
         </section>
       )}
 

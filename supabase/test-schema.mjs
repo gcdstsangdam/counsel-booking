@@ -44,21 +44,25 @@ await db.exec(`update public.profiles set role='admin' where student_no='admin'`
 check("트리거로 프로필 생성", (await db.query(`select count(*)::int c from profiles`)).rows[0].c === 4);
 check("기본 상담유형 5개", (await db.query(`select count(*)::int c from counseling_types`)).rows[0].c === 5);
 
+check("기본 교시 11개", (await db.query(`select count(*)::int c from periods`)).rows[0].c === 11);
+const P = Object.fromEntries((await db.query(`select name, id from periods`)).rows.map((r) => [r.name, r.id]));
+const D = (n) => `(kst_today() + ${n})`;   // 오늘로부터 n일 뒤
+
 // 학생은 시간대 생성 불가
-const g0 = await as(s1, () => tryq(`select generate_slots(current_date+3, current_date+3, array[0,1,2,3,4,5,6], '15:00', '17:00', 30, 1)`));
+const g0 = await as(s1, () => tryq(`select generate_slots(${D(3)}, ${D(3)}, array[0,1,2,3,4,5,6], array[${P["1교시"]}]::bigint[], 1)`));
 check("학생 generate_slots 거부", !!g0.error);
 
-// 관리자 생성: 3일 뒤 15~17시 30분 → 4개, 겹침 재생성 0개
-const g1 = await as(admin, () => tryq(`select generate_slots(current_date+3, current_date+3, array[0,1,2,3,4,5,6], '15:00', '17:00', 30, 1) n`));
-check("관리자 시간대 4개 생성", g1.rows?.[0]?.n === 4);
-const g2 = await as(admin, () => tryq(`select generate_slots(current_date+3, current_date+3, array[0,1,2,3,4,5,6], '15:00', '17:00', 30, 1) n`));
-check("겹치는 시간대 건너뜀", g2.rows?.[0]?.n === 0);
-const firstSlot = (await db.query(`select id, to_char(starts_at at time zone 'Asia/Seoul','HH24:MI') t from slots order by starts_at limit 1`)).rows[0];
-check("서울 시간 15:00 으로 저장", firstSlot.t === "15:00");
-const slotA = firstSlot.id;
+// 관리자 생성: 3~4일 뒤 × (3교시, 점심시간, 야자 1차시) → 6개, 다시 만들면 0개
+const per = `array[${P["3교시"]}, ${P["점심시간"]}, ${P["야자 1차시"]}]::bigint[]`;
+const g1 = await as(admin, () => tryq(`select generate_slots(${D(3)}, ${D(4)}, array[0,1,2,3,4,5,6], ${per}, 1) n`));
+check("관리자 시간대 6개 생성 (2일 × 3교시)", g1.rows?.[0]?.n === 6);
+const g2 = await as(admin, () => tryq(`select generate_slots(${D(3)}, ${D(4)}, array[0,1,2,3,4,5,6], ${per}, 1) n`));
+check("이미 있는 날짜·교시 건너뜀", g2.rows?.[0]?.n === 0);
+const slotIds = (await db.query(`select s.id from slots s join periods p on p.id = s.period_id order by s.slot_date, p.sort_order`)).rows.map((r) => r.id);
+const [slotA, slotB, slotC, slotD] = slotIds;
 
 // 학생 직접 slots insert 불가 (RLS)
-const ins = await as(s1, () => tryq(`insert into slots (starts_at, ends_at) values (now()+interval '5 day', now()+interval '5 day 30 min')`));
+const ins = await as(s1, () => tryq(`insert into slots (slot_date, period_id) values (${D(5)}, $1)`, [P["1교시"]]));
 check("학생 slots 직접 insert 거부", !!ins.error);
 
 // 예약
@@ -68,17 +72,21 @@ const b1dup = await as(s1, () => tryq(`select book_slot($1, 1, '대면', '또') 
 check("같은 시간 중복 신청 거부", b1dup.error?.includes("이미"));
 const b2 = await as(s2, () => tryq(`select book_slot($1, 1, '대면', '정원 초과?') id`, [slotA]));
 check("정원 1명 초과 거부", b2.error?.includes("정원"));
+const bEmpty = await as(s2, () => tryq(`select book_slot($1, 1, '대면', '  ') id`, [slotB]));
+check("상담 목적 빈칸 거부", bEmpty.error?.includes("목적"));
 
 // 학생 직접 reservations insert 불가
 const rins = await as(s2, () => tryq(`insert into reservations (slot_id, student_id, type_id, method, purpose) values ($1, $2, 1, '대면', 'x')`, [slotA, s2]));
 check("학생 reservations 직접 insert 거부", !!rins.error);
 
-// 가용성: 학생2 시점에서 slotA 는 예약불가, booked=1
-const av = await as(s2, () => tryq(`select * from slot_availability(now(), now()+interval '10 day') where id=$1`, [slotA]));
-check("slot_availability booked=1, 예약불가", av.rows?.[0]?.booked === 1 && av.rows?.[0]?.is_bookable === false);
-const avMine = await as(s1, () => tryq(`select my_reserved from slot_availability(now(), now()+interval '10 day') where id=$1`, [slotA]));
+// 가용성: 학생2 시점에서 slotA 는 예약불가, booked=1, 교시 이름 표시
+const av = await as(s2, () => tryq(`select * from slot_availability(kst_today(), ${D(10)}) where id=$1`, [slotA]));
+check("slot_availability booked=1, 예약불가, 교시명", av.rows?.[0]?.booked === 1 && av.rows?.[0]?.is_bookable === false && av.rows?.[0]?.period_name === "3교시");
+const avAll = await as(s2, () => tryq(`select period_name from slot_availability(kst_today(), ${D(10)})`));
+check("교시 순서대로 정렬", avAll.rows?.slice(0, 3).map((r) => r.period_name).join(",") === "3교시,점심시간,야자 1차시");
+const avMine = await as(s1, () => tryq(`select my_reserved from slot_availability(kst_today(), ${D(10)}) where id=$1`, [slotA]));
 check("본인 예약 표시(my_reserved)", avMine.rows?.[0]?.my_reserved === true);
-const avAnon = await as(null, () => tryq(`select * from slot_availability(now(), now()+interval '10 day')`));
+const avAnon = await as(null, () => tryq(`select * from slot_availability(kst_today(), ${D(10)})`));
 check("비로그인 slot_availability 거부", !!avAnon.error);
 
 // RLS: 학생2는 학생1 예약을 못 봄, 관리자는 봄
@@ -94,30 +102,33 @@ const esc = await as(s2, () => tryq(`update profiles set role='admin' where id=$
 check("학생 role 변경 거부", !!esc.error);
 const nm = await as(s2, () => tryq(`update profiles set name='이름바꿈' where id=$1`, [s2]));
 check("학생 이름 변경 허용", !nm.error);
-// 학생이 예약 상태 직접 변경 불가
+// 학생이 예약 상태 직접 변경·삭제 불가
 const upd = await as(s1, () => tryq(`update reservations set status='approved' returning id`));
 check("학생 예약 상태 직접 변경 불가", !!upd.error || upd.rows.length === 0);
+const sdel = await as(s1, () => tryq(`delete from reservations returning id`));
+check("학생 예약 직접 삭제 불가", !!sdel.error || sdel.rows.length === 0);
 
-// 취소 후 자리 다시 열림 → 학생2 예약 가능
+// 취소하면 기록이 지워지고 자리가 다시 열림
 const c1 = await as(s1, () => tryq(`select cancel_my_reservation($1)`, [b1.rows[0].id]));
 check("학생1 취소 성공", !c1.error);
+check("취소한 신청은 기록이 지워짐", (await db.query(`select count(*)::int c from reservations where id=$1`, [b1.rows[0].id])).rows[0].c === 0);
 const b2b = await as(s2, () => tryq(`select book_slot($1, 1, '전화', '취소된 자리') id`, [slotA]));
 check("취소 후 다른 학생 예약 가능", !!b2b.rows?.[0]?.id);
 const b1again = await as(s1, () => tryq(`select book_slot($1, 1, '대면', '재신청') id`, [slotA]));
 check("정원 찬 뒤 재신청 거부", b1again.error?.includes("정원"));
+const badStatus = await as(admin, () => tryq(`update reservations set status='cancelled' where id=$1`, [b2b.rows[0].id]));
+check("취소·거절 상태는 더 이상 저장 불가", !!badStatus.error);
 
 // 수동 마감
-const slotB = (await db.query(`select id from slots order by starts_at offset 1 limit 1`)).rows[0].id;
 await as(admin, () => tryq(`update slots set is_closed=true where id=$1`, [slotB]));
 const bc = await as(s3, () => tryq(`select book_slot($1, 1, '대면', '마감?') id`, [slotB]));
 check("수동 마감 시간대 거부", bc.error?.includes("마감"));
 
-// 자동 마감 (시작 N시간 전)
-await db.exec(`update settings set close_before_hours = 200`);
-const slotC = (await db.query(`select id from slots order by starts_at offset 2 limit 1`)).rows[0].id;
+// 자동 마감 (상담일 N일 전까지만 신청)
+await db.exec(`update settings set close_before_days = 30`);
 const ba = await as(s3, () => tryq(`select book_slot($1, 1, '대면', '자동마감?') id`, [slotC]));
 check("자동 마감 기간 거부", ba.error?.includes("지났"));
-await db.exec(`update settings set close_before_hours = 24`);
+await db.exec(`update settings set close_before_days = 1`);
 
 // 다수 정원
 await as(admin, () => tryq(`update slots set capacity=2 where id=$1`, [slotC]));
@@ -128,26 +139,69 @@ check("정원 2명: 2명 성공, 3번째 거부", !!m1.rows && !!m2.rows && m3.e
 
 // 숨긴 유형 선택 불가
 await db.exec(`update counseling_types set is_active=false where id=5`);
-const slotD = (await db.query(`select id from slots order by starts_at offset 3 limit 1`)).rows[0].id;
 const ht = await as(s1, () => tryq(`select book_slot($1, 5, '대면', '숨김유형') id`, [slotD]));
 check("숨긴 유형 거부", ht.error?.includes("유형"));
 
-// 예약 있는 시간대 삭제 불가 (FK)
-const del = await as(admin, () => tryq(`delete from slots where id=$1`, [slotA]));
+// 방문 학생 등록
+const wS = await as(s1, () => tryq(`select admin_add_walkin(${D(2)}, $1, '30101', '방문이', 1, '', 'completed') id`, [P["1교시"]]));
+check("학생은 방문 등록 불가", !!wS.error);
+const w1 = await as(admin, () => tryq(`select admin_add_walkin(${D(2)}, $1, '30101', '방문이', 1, '', 'completed') id`, [P["1교시"]]));
+const w1row = (await db.query(`select student_id, guest_name, source from reservations where id=$1`, [w1.rows?.[0]?.id ?? 0])).rows[0];
+check("미가입 방문 학생 등록 (시간대 자동 생성)", w1row?.student_id === null && w1row?.guest_name === "방문이" && w1row?.source === "walkin");
+const w2 = await as(admin, () => tryq(`select admin_add_walkin(${D(2)}, $1, '20302', '', 1, '진로', 'approved') id`, [P["2교시"]]));
+const w2row = (await db.query(`select student_id from reservations where id=$1`, [w2.rows?.[0]?.id ?? 0])).rows[0];
+check("가입한 학번이면 학생 계정에 연결", w2row?.student_id === s2);
+const w2s = await as(s2, () => tryq(`select count(*)::int c from reservations where source='walkin'`));
+check("학생은 자기 방문 기록을 봄", w2s.rows?.[0]?.c === 1);
+const w3 = await as(admin, () => tryq(`select admin_add_walkin(${D(2)}, $1, '', '정원초과', 1, '', 'approved') id`, [P["2교시"]]));
+check("방문 등록도 정원 검사", w3.error?.includes("정원"));
+const w4 = await as(admin, () => tryq(`select admin_add_walkin(${D(2)}, $1, '', '', 1, '', 'approved') id`, [P["3교시"]]));
+check("학번·이름 둘 다 없으면 거부", w4.error?.includes("학번"));
+
+// 예약 옮기기
+const mvBad = await as(s2, () => tryq(`select admin_move_reservation($1, ${D(6)}, $2)`, [b2b.rows[0].id, P["5교시"]]));
+check("학생은 예약 옮기기 불가", !!mvBad.error);
+const mv = await as(admin, () => tryq(`select admin_move_reservation($1, ${D(6)}, $2)`, [b2b.rows[0].id, P["5교시"]]));
+const mvRow = (await db.query(`select s.slot_date = kst_today() + 6 ok, p.name from reservations r join slots s on s.id=r.slot_id join periods p on p.id=s.period_id where r.id=$1`, [b2b.rows[0].id])).rows[0];
+check("예약을 다른 날짜·교시로 옮김", !mv.error && mvRow?.ok && mvRow?.name === "5교시");
+const mvFull = await as(admin, () => tryq(`select admin_move_reservation($1, ${D(2)}, $2)`, [m1.rows[0].id, P["2교시"]]));
+check("정원 찬 교시로는 못 옮김", mvFull.error?.includes("정원"));
+const mvSame = await as(admin, () => tryq(`select admin_move_reservation($1, ${D(6)}, $2)`, [b2b.rows[0].id, P["5교시"]]));
+check("같은 교시로 옮기기 거부", mvSame.error?.includes("같은"));
+const avOld = await as(s3, () => tryq(`select is_bookable from slot_availability(kst_today(), ${D(10)}) where id=$1`, [slotA]));
+check("옮긴 뒤 원래 자리 다시 열림", avOld.rows?.[0]?.is_bookable === true);
+
+// 관리자 삭제(거절)
+const adel = await as(admin, () => tryq(`delete from reservations where id=$1 returning id`, [m2.rows[0].id]));
+check("관리자 예약 삭제", adel.rows?.length === 1);
+
+// 내부용 함수 직접 호출 불가
+const es = await as(admin, () => tryq(`select ensure_slot(${D(9)}, $1)`, [P["1교시"]]));
+check("내부 함수 직접 호출 거부", !!es.error);
+
+// 예약 있는 시간대 / 쓰는 교시 삭제 불가 (FK)
+const del = await as(admin, () => tryq(`delete from slots where id=$1`, [slotC]));
 check("예약 있는 시간대 삭제 거부", !!del.error);
+const pdel = await as(admin, () => tryq(`delete from periods where id=$1`, [P["3교시"]]));
+check("시간대가 있는 교시 삭제 거부", !!pdel.error);
+const padd = await as(admin, () => tryq(`insert into periods (name, sort_order) values ('방과후', 12) returning id`));
+const pdel2 = await as(admin, () => tryq(`delete from periods where id=$1 returning id`, [padd.rows?.[0]?.id ?? 0]));
+check("관리자 교시 추가·삭제", !!padd.rows?.[0]?.id && pdel2.rows?.length === 1);
+const padd2 = await as(s1, () => tryq(`insert into periods (name) values ('몰래') returning id`));
+check("학생 교시 추가 거부", !!padd2.error);
 
 // 계정 삭제 시 cascade
 await db.query(`delete from auth.users where id=$1`, [s3]);
 check("학생 삭제 시 예약도 삭제", (await db.query(`select count(*)::int c from reservations where student_id=$1`, [s3])).rows[0].c === 0);
 
 // 관리자 직접 insert (개별 시간대 추가, 유형 추가)
-const ai = await as(admin, () => tryq(`insert into slots (starts_at, ends_at) values (now()+interval '5 day', now()+interval '5 day 30 min') returning id`));
+const ai = await as(admin, () => tryq(`insert into slots (slot_date, period_id) values (${D(5)}, $1) returning id`, [P["1교시"]]));
 check("관리자 slots 직접 insert", !!ai.rows?.[0]?.id);
 const at = await as(admin, () => tryq(`insert into counseling_types (name) values ('입시') returning id`));
 check("관리자 유형 insert", !!at.rows?.[0]?.id);
-const st = await as(admin, () => tryq(`update settings set close_before_hours=12 returning id`));
+const st = await as(admin, () => tryq(`update settings set close_before_days=2 returning id`));
 check("관리자 설정 수정", st.rows?.length === 1);
-const ss = await as(s1, () => tryq(`update settings set close_before_hours=0 returning id`));
+const ss = await as(s1, () => tryq(`update settings set close_before_days=0 returning id`));
 check("학생 설정 수정 불가", !!ss.error || ss.rows.length === 0);
 // service_role (관리자 생성 스크립트) 이 profiles 를 읽고 수정할 수 있는지
 await db.exec("set role service_role");

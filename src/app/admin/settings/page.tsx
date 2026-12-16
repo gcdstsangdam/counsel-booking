@@ -7,7 +7,7 @@ import { updateSettingsAction } from "../actions";
 const BACKUPS = [
   ["reservations", "전체 상담 기록", "모든 예약 · 상태 · 상담 목적 · 메모"],
   ["students", "학생 목록", "학번 · 이름 · 상담 횟수"],
-  ["slots", "상담 시간대", "만든 시간대와 신청 현황"],
+  ["slots", "상담 시간대", "날짜·교시별 시간대와 신청 현황"],
   ["types", "상담 유형", "유형 목록과 사용 여부"],
 ] as const;
 
@@ -24,12 +24,12 @@ export default async function AdminSettings() {
         <div>
           <label className="label" htmlFor="cbh">자동 마감 기준</label>
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            상담 시작
-            <input id="cbh" type="number" name="close_before_hours" min={0} max={720}
-              defaultValue={s?.close_before_hours ?? 24} className="input w-20 text-center" required />
-            시간 전부터 신청을 받지 않아요.
+            상담일
+            <input id="cbh" type="number" name="close_before_days" min={0} max={30}
+              defaultValue={s?.close_before_days ?? 1} className="input w-20 text-center" required />
+            일 전까지만 신청을 받아요.
           </div>
-          <p className="hint">0으로 두면 상담 시작 직전까지 신청할 수 있어요.</p>
+          <p className="hint">1이면 전날까지, 0이면 당일에도 신청할 수 있어요.</p>
         </div>
         <div>
           <label className="label" htmlFor="notice">예약 페이지 안내 문구</label>

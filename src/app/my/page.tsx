@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { TZ, kstTime, slotLabel } from "@/lib/format";
+import { TZ, bySlot, kstDateKey, periodName, slotLabel } from "@/lib/format";
 import type { ReservationRow } from "@/lib/types";
 import { cancelAction, changePasswordAction, updateProfileAction } from "./actions";
 
@@ -30,17 +30,13 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("reservations")
-    .select("id, status, method, purpose, admin_memo, created_at, slots(starts_at, ends_at), counseling_types(name)")
+    .select("id, status, method, purpose, admin_memo, source, created_at, slots(slot_date, note, periods(name, sort_order)), counseling_types(name)")
     .eq("student_id", me.id)
     .order("created_at", { ascending: false });
-  const rows = ((data ?? []) as unknown as ReservationRow[]).sort(
-    (a, b) => (b.slots?.starts_at ?? "").localeCompare(a.slots?.starts_at ?? ""),
-  );
-  const now = new Date().toISOString();
-  const upcoming = rows
-    .filter((r) => (r.slots?.starts_at ?? "") > now && ["pending", "approved"].includes(r.status))
-    .reverse();
-  const others = rows.filter((r) => !upcoming.includes(r));
+  const rows = ((data ?? []) as unknown as ReservationRow[]).sort(bySlot);
+  const today = kstDateKey(new Date());
+  const upcoming = rows.filter((r) => (r.slots?.slot_date ?? "") >= today && ["pending", "approved"].includes(r.status));
+  const others = rows.filter((r) => !upcoming.includes(r)).reverse();
 
   return (
     <div className="space-y-8">
@@ -66,12 +62,10 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
           <div className="grid gap-3 md:grid-cols-2">
             {upcoming.map((r) => (
               <div key={r.id} className="card flex gap-4">
-                {r.slots && <DateBlock iso={r.slots.starts_at} />}
+                {r.slots && <DateBlock iso={`${r.slots.slot_date}T12:00:00+09:00`} />}
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold tabular-nums">
-                      {r.slots && `${kstTime(r.slots.starts_at)}~${kstTime(r.slots.ends_at)}`}
-                    </span>
+                    <span className="font-semibold">{periodName(r.slots)}</span>
                     <StatusBadge status={r.status} />
                   </div>
                   <div className="text-sm text-slate-500">{r.counseling_types?.name} · {r.method}</div>
@@ -98,7 +92,7 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
               <tbody>
                 {others.map((r) => (
                   <tr key={r.id}>
-                    <td className="whitespace-nowrap tabular-nums">{r.slots && slotLabel(r.slots.starts_at, r.slots.ends_at)}</td>
+                    <td className="whitespace-nowrap">{slotLabel(r.slots)}</td>
                     <td>{r.counseling_types?.name}</td>
                     <td>{r.method}</td>
                     <td><StatusBadge status={r.status} /></td>

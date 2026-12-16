@@ -15,10 +15,20 @@ export type CounselingType = {
   is_active: boolean;
 };
 
+/** 교시 (1교시, 점심시간, 야자 1차시 …) */
+export type Period = {
+  id: number;
+  name: string;
+  sort_order: number;
+  is_active: boolean;
+};
+
 export type SlotAvailability = {
   id: number;
-  starts_at: string;
-  ends_at: string;
+  slot_date: string;
+  period_id: number | null;
+  period_name: string;
+  sort_order: number;
   capacity: number;
   booked: number;
   is_closed: boolean;
@@ -27,13 +37,14 @@ export type SlotAvailability = {
   my_reserved: boolean;
 };
 
-export type ReservationStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "cancelled"
-  | "completed"
-  | "no_show";
+export type ReservationStatus = "pending" | "approved" | "completed" | "no_show";
+
+/** 예약에 붙어 오는 시간대 정보 (날짜 + 교시) */
+export type SlotRef = {
+  slot_date: string;
+  note: string;
+  periods: { name: string; sort_order: number } | null;
+};
 
 export type ReservationRow = {
   id: number;
@@ -41,9 +52,9 @@ export type ReservationRow = {
   method: string;
   purpose: string;
   admin_memo: string;
+  source: "online" | "walkin";
   created_at: string;
-  slots: { starts_at: string; ends_at: string } | null;
-  profiles: { student_no: string; name: string } | null;
+  slots: SlotRef | null;
   counseling_types: { name: string } | null;
 };
 

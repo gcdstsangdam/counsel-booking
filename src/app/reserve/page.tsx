@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import {
-  METHODS, WEEKDAYS, addDays, kstDateKey, kstDateLabel, kstMidnightISO, kstTime,
+  METHODS, WEEKDAYS, addDays, kstDateKey, kstDateLabel,
   parseDateKey, parseMonth, shiftMonth, weekday,
 } from "@/lib/format";
 import type { CounselingType, SlotAvailability } from "@/lib/types";
@@ -35,18 +35,18 @@ export default async function ReservePage({ searchParams }: PageProps<"/reserve"
   const supabase = await createClient();
   const [{ data: slotsData }, { data: typesData }, { data: settings }] = await Promise.all([
     supabase.rpc("slot_availability", {
-      p_from: kstMidnightISO(`${month}-01`),
-      p_to: kstMidnightISO(`${shiftMonth(month, 1)}-01`),
+      p_from: `${month}-01`,
+      p_to: addDays(`${shiftMonth(month, 1)}-01`, -1),
     }),
     supabase.from("counseling_types").select("*").eq("is_active", true).order("sort_order").order("id"),
-    supabase.from("settings").select("notice, close_before_hours").eq("id", 1).single(),
+    supabase.from("settings").select("notice, close_before_days").eq("id", 1).single(),
   ]);
   const slots = (slotsData ?? []) as SlotAvailability[];
   const types = (typesData ?? []) as CounselingType[];
 
   const byDate = new Map<string, SlotAvailability[]>();
   for (const s of slots) {
-    const k = kstDateKey(s.starts_at);
+    const k = s.slot_date;
     byDate.set(k, [...(byDate.get(k) ?? []), s]);
   }
 
@@ -66,15 +66,15 @@ export default async function ReservePage({ searchParams }: PageProps<"/reserve"
 
   return (
     <div className="space-y-6">
-      <PageHeader title="상담 예약하기" desc="날짜와 시간을 고르고 신청서를 작성해 주세요." />
+      <PageHeader title="상담 예약하기" desc="날짜와 교시를 고르고 신청서를 작성해 주세요." />
 
-      {(settings?.notice || (settings?.close_before_hours ?? 0) > 0) && (
+      {(settings?.notice || (settings?.close_before_days ?? 0) > 0) && (
         <div className="flex gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4 text-sm text-slate-700">
           <Info size={18} className="mt-0.5 shrink-0 text-brand-600" />
           <div className="space-y-1">
             {settings?.notice && <p className="whitespace-pre-line">{settings.notice}</p>}
-            {settings && settings.close_before_hours > 0 && (
-              <p className="text-xs text-slate-500">상담 시작 {settings.close_before_hours}시간 전에 신청이 마감됩니다.</p>
+            {settings && settings.close_before_days > 0 && (
+              <p className="text-xs text-slate-500">상담일 {settings.close_before_days}일 전까지 신청할 수 있어요.</p>
             )}
           </div>
         </div>
@@ -144,7 +144,7 @@ export default async function ReservePage({ searchParams }: PageProps<"/reserve"
             <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-slate-500">
               <CalendarX2 size={36} className="text-slate-300" />
               <p>
-                이번 달에는 예약 가능한 시간이 없어요.
+                이번 달에는 예약 가능한 날이 없어요.
                 <br />
                 다음 달을 확인해 보세요.
               </p>
@@ -155,11 +155,11 @@ export default async function ReservePage({ searchParams }: PageProps<"/reserve"
           ) : (
             <ActionForm action={bookAction} className="space-y-8">
               <div>
-                <Step n={2} title="시간 선택">
+                <Step n={2} title="교시 선택">
                   <span className="text-sm text-slate-500">{kstDateLabel(`${selected}T12:00:00+09:00`)}</span>
                 </Step>
                 {daySlots.length === 0 ? (
-                  <p className="empty">이 날짜에는 상담 시간이 없어요.</p>
+                  <p className="empty">이 날짜에는 열린 교시가 없어요.</p>
                 ) : (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {daySlots.map((s) => {
@@ -175,9 +175,9 @@ export default async function ReservePage({ searchParams }: PageProps<"/reserve"
                           }`}
                         >
                           <input type="radio" name="slot_id" value={s.id} disabled={disabled} required className="sr-only" />
-                          <span className="flex items-center gap-1.5 font-semibold tabular-nums">
+                          <span className="flex items-center gap-1.5 font-semibold">
                             <Clock size={14} className={disabled ? "text-slate-300" : "text-brand-500"} />
-                            {kstTime(s.starts_at)}~{kstTime(s.ends_at)}
+                            {s.period_name}
                           </span>
                           <span className="mt-1 text-xs">
                             {s.my_reserved
@@ -186,7 +186,7 @@ export default async function ReservePage({ searchParams }: PageProps<"/reserve"
                                 ? s.capacity > 1 ? `${left}/${s.capacity}자리 남음` : "예약 가능"
                                 : "마감"}
                           </span>
-                          {s.note && <span className="mt-0.5 truncate text-xs text-slate-400">{s.note}</span>}
+                          {s.period_id && s.note && <span className="mt-0.5 truncate text-xs text-slate-400">{s.note}</span>}
                         </label>
                       );
                     })}

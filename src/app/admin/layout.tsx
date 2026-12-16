@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardList, LayoutDashboard, Settings, Tags, Users } from "lucide-react";
+import { CalendarClock, ClipboardList, LayoutDashboard, ListOrdered, Settings, Tags, Users } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { NavLink } from "@/components/nav-link";
 
@@ -6,6 +6,7 @@ const NAV = [
   { href: "/admin", label: "대시보드", icon: LayoutDashboard, exact: true },
   { href: "/admin/reservations", label: "예약 관리", icon: ClipboardList },
   { href: "/admin/slots", label: "시간대 관리", icon: CalendarClock },
+  { href: "/admin/periods", label: "교시 관리", icon: ListOrdered },
   { href: "/admin/types", label: "상담 유형", icon: Tags },
   { href: "/admin/students", label: "학생 관리", icon: Users },
   { href: "/admin/settings", label: "설정·백업", icon: Settings },

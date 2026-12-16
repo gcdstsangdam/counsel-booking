@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Download, Search } from "lucide-react";
-import { fetchReservations } from "@/lib/admin-queries";
+import { fetchPeriods, fetchReservations } from "@/lib/admin-queries";
+import { createClient } from "@/lib/supabase/server";
 import { STATUS_LABEL, kstDateKey } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
-import type { ReservationStatus } from "@/lib/types";
+import type { CounselingType, ReservationStatus } from "@/lib/types";
 import { ReservationTable } from "../reservation-table";
+import { WalkinForm } from "../walkin-form";
 
 export default async function AdminReservations({ searchParams }: PageProps<"/admin/reservations">) {
   const sp = await searchParams;
@@ -16,15 +18,23 @@ export default async function AdminReservations({ searchParams }: PageProps<"/ad
     to: get("to"),
     q: get("q"),
   };
-  const rows = await fetchReservations(filter);
+  const supabase = await createClient();
+  const [rows, periods, { data: typeData }] = await Promise.all([
+    fetchReservations(filter),
+    fetchPeriods(),
+    supabase.from("counseling_types").select("*").eq("is_active", true).order("sort_order"),
+  ]);
+  const types = (typeData ?? []) as CounselingType[];
   const qs = new URLSearchParams(filter).toString();
   const statusTabs: [string, string][] = [["", "전체"], ...(Object.entries(STATUS_LABEL) as [ReservationStatus, string][])];
 
   return (
     <>
-      <PageHeader title="예약 관리" desc="상태를 바꾸고 메모를 남길 수 있어요. 메모는 학생에게 보이지 않아요.">
+      <PageHeader title="예약 관리" desc="상태를 바꾸고, 시간을 옮기고, 메모를 남길 수 있어요. 메모는 학생에게 보이지 않아요.">
         <a href={`/admin/reservations/export?${qs}`} className="btn-secondary"><Download size={16} /> 현재 목록 CSV</a>
       </PageHeader>
+
+      <WalkinForm periods={periods.filter((p) => p.is_active)} types={types} defaultDate={kstDateKey(new Date())} />
 
       <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
         {statusTabs.map(([s, label]) => {
@@ -64,7 +74,7 @@ export default async function AdminReservations({ searchParams }: PageProps<"/ad
       </form>
 
       <p className="text-sm text-slate-500">총 <b className="text-slate-800">{rows.length}</b>건</p>
-      <ReservationTable rows={rows} />
+      <ReservationTable rows={rows} periods={periods} />
     </>
   );
 }

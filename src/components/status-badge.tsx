@@ -5,16 +5,12 @@ const TONE: Record<ReservationStatus, string> = {
   pending: "bg-amber-50 text-amber-700 ring-amber-200",
   approved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   completed: "bg-sky-50 text-sky-700 ring-sky-200",
-  rejected: "bg-rose-50 text-rose-600 ring-rose-200",
-  cancelled: "bg-slate-100 text-slate-500 ring-slate-200",
   no_show: "bg-slate-100 text-slate-500 ring-slate-200",
 };
 const DOT: Record<ReservationStatus, string> = {
   pending: "bg-amber-500",
   approved: "bg-emerald-500",
   completed: "bg-sky-500",
-  rejected: "bg-rose-500",
-  cancelled: "bg-slate-400",
   no_show: "bg-slate-400",
 };
 
