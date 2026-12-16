@@ -28,7 +28,7 @@ type Res = {
   counseling_types: { name: string } | null;
 };
 
-/** 전체 데이터 백업: /admin/export/reservations | students | slots | types */
+/** 전체 데이터 백업: /admin/export/reservations | students | slots | types | visits */
 export async function GET(_req: NextRequest, ctx: RouteContext<"/admin/export/[kind]">) {
   const me = await getProfile();
   if (me?.role !== "admin") return new NextResponse("Forbidden", { status: 403 });
@@ -95,6 +95,16 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/admin/export/[k
       "상담유형",
       ["번호", "이름", "순서", "사용중"],
       (data ?? []).map((t) => [t.id, t.name, t.sort_order, t.is_active ? "예" : "숨김"]),
+    );
+  }
+
+  if (kind === "visits") {
+    const { data } = await supabase.from("visit_logs").select("log_date, visitor, content, created_at")
+      .order("log_date").order("created_at");
+    return csvResponse(
+      "방문록",
+      ["날짜", "방문자", "내용", "작성 시각"],
+      (data ?? []).map((v) => [v.log_date, v.visitor, v.content, `${kstDateKey(v.created_at)} ${kstTime(v.created_at)}`]),
     );
   }
 

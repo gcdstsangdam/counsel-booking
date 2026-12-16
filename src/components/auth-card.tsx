@@ -1,4 +1,4 @@
-import { CalendarHeart } from "lucide-react";
+import Image from "next/image";
 
 /** 로그인·회원가입 공통 틀 */
 export function AuthCard({
@@ -15,9 +15,7 @@ export function AuthCard({
   return (
     <div className="mx-auto w-full max-w-md py-4">
       <div className="mb-6 text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
-          <CalendarHeart size={24} />
-        </span>
+        <Image src="/logos/wee.png" alt="Wee클래스" width={980} height={354} className="mx-auto h-11 w-auto" />
         <h1 className="mt-4 text-2xl font-bold tracking-tight">{title}</h1>
         <p className="mt-1 text-sm text-slate-500">{desc}</p>
       </div>

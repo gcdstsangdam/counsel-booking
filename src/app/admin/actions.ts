@@ -270,3 +270,37 @@ export async function updateSettingsAction(_: ActionState, fd: FormData): Promis
   if (error) return fail("저장에 실패했습니다.");
   return done("설정을 저장했습니다.");
 }
+
+// ---------- 방문록 ----------
+export async function addVisitLogAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const date = str(fd, "log_date");
+  if (!DATE_RE.test(date)) return fail("날짜가 올바르지 않습니다.");
+  const visitor = str(fd, "visitor");
+  const content = str(fd, "content");
+  if (!content) return fail("내용을 입력하세요.");
+  if (visitor.length > 50) return fail("방문자는 50자까지 쓸 수 있어요.");
+  if (content.length > 5000) return fail("내용은 5000자까지 쓸 수 있어요.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("visit_logs").insert({ log_date: date, visitor, content });
+  if (error) return fail("저장에 실패했습니다.");
+  return done("기록했습니다.");
+}
+
+export async function updateVisitLogAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = num(fd, "id");
+  const supabase = await createClient();
+  if (str(fd, "intent") === "delete") {
+    const { error } = await supabase.from("visit_logs").delete().eq("id", id);
+    if (error) return fail("삭제에 실패했습니다.");
+    return done("삭제됨");
+  }
+  const visitor = str(fd, "visitor");
+  const content = str(fd, "content");
+  if (!content) return fail("내용을 입력하세요.");
+  if (visitor.length > 50 || content.length > 5000) return fail("글자 수가 너무 많아요.");
+  const { error } = await supabase.from("visit_logs").update({ visitor, content }).eq("id", id);
+  if (error) return fail("저장에 실패했습니다.");
+  return done("저장됨");
+}

@@ -203,6 +203,20 @@ const st = await as(admin, () => tryq(`update settings set close_before_days=2 r
 check("관리자 설정 수정", st.rows?.length === 1);
 const ss = await as(s1, () => tryq(`update settings set close_before_days=0 returning id`));
 check("학생 설정 수정 불가", !!ss.error || ss.rows.length === 0);
+// 방문록: 관리자만
+const vl = await as(admin, () => tryq(`insert into visit_logs (log_date, visitor, content) values (kst_today(), '30101 방문이', '진로 이야기') returning id`));
+check("관리자 방문록 작성", !!vl.rows?.[0]?.id);
+const vlu = await as(admin, () => tryq(`update visit_logs set content='수정함' where id=$1 returning id`, [vl.rows?.[0]?.id ?? 0]));
+check("관리자 방문록 수정", vlu.rows?.length === 1);
+const vls = await as(s1, () => tryq(`select count(*)::int c from visit_logs`));
+check("학생은 방문록 안 보임", vls.rows?.[0]?.c === 0);
+const vli = await as(s1, () => tryq(`insert into visit_logs (log_date, content) values (kst_today(), '몰래') returning id`));
+check("학생 방문록 작성 거부", !!vli.error);
+const vle = await as(admin, () => tryq(`insert into visit_logs (log_date, content) values (kst_today(), '') returning id`));
+check("빈 방문록 거부", !!vle.error);
+const vld = await as(admin, () => tryq(`delete from visit_logs where id=$1 returning id`, [vl.rows?.[0]?.id ?? 0]));
+check("관리자 방문록 삭제", vld.rows?.length === 1);
+
 // service_role (관리자 생성 스크립트) 이 profiles 를 읽고 수정할 수 있는지
 await db.exec("set role service_role");
 const sr = await tryq(`update profiles set role='admin' where student_no='admin' returning id`);

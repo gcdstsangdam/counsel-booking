@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { CalendarHeart, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { getProfile } from "@/lib/auth";
 import { NavLink } from "@/components/nav-link";
 import { logoutAction } from "./auth-actions";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "상담 예약",
-  description: "학생 상담 예약 시스템",
+  title: "Wee클래스 상담 예약",
+  description: "거창대성고등학교 Wee클래스 상담 예약",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -25,11 +26,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-            <Link href="/" className="flex shrink-0 items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
-                <CalendarHeart size={18} />
-              </span>
-              <span className="text-[15px] font-bold tracking-tight">상담 예약</span>
+            <Link href="/" className="flex shrink-0 items-center" aria-label="거창대성고등학교 Wee클래스 상담 예약 홈">
+              <Image
+                src="/logos/school.png" alt="거창대성고등학교" width={492} height={91} priority
+                className="h-7 w-auto sm:h-9"
+              />
             </Link>
 
             <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">

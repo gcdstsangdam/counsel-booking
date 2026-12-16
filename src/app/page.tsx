@@ -1,9 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, CheckCircle2, MessageSquareText } from "lucide-react";
 import { getProfile } from "@/lib/auth";
 
 const STEPS = [
-  { icon: CalendarDays, title: "시간 선택", desc: "달력에서 예약 가능한 날짜와 시간을 고릅니다." },
+  { icon: CalendarDays, title: "교시 선택", desc: "달력에서 날짜를 고르고 열린 교시를 선택해요." },
   { icon: MessageSquareText, title: "신청서 작성", desc: "상담 유형·방식과 이야기하고 싶은 내용을 적어요." },
   { icon: CheckCircle2, title: "승인 후 확정", desc: "선생님이 승인하면 예약이 확정으로 바뀝니다." },
 ];
@@ -13,42 +14,44 @@ export default async function Home() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 to-indigo-500 px-6 py-14 text-center text-white sm:px-12 sm:py-20">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <p className="relative text-sm font-medium text-white/80">학생 상담 예약</p>
-        <h1 className="relative mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+      <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white px-6 py-12 text-center sm:px-12 sm:py-16">
+        <div className="flex items-end justify-center gap-2">
+          <Image src="/logos/wee.png" alt="Wee" width={980} height={354} priority className="h-14 w-auto sm:h-20" />
+          <span className="pb-1 text-lg font-bold text-slate-700 sm:text-xl">클래스</span>
+        </div>
+        <p className="mt-4 text-sm font-medium text-slate-500">거창대성고등학교 상담 예약</p>
+        <h1 className="relative mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
           고민이 있다면,
           <br className="sm:hidden" /> 편하게 신청하세요
         </h1>
-        <p className="relative mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
-          원하는 시간을 골라 상담을 신청하면
+        <p className="relative mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-500 sm:text-base">
+          원하는 날짜와 교시를 골라 신청하면
           <br />
           선생님이 확인 후 예약을 확정해 드려요.
         </p>
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           {!profile && (
             <>
-              <Link href="/login" className="btn h-11 bg-white px-6 text-brand-700 hover:bg-brand-50">
+              <Link href="/login" className="btn-primary h-11 px-6">
                 로그인하고 예약하기 <ArrowRight size={16} />
               </Link>
-              <Link href="/signup" className="btn h-11 border border-white/40 px-6 text-white hover:bg-white/10">
+              <Link href="/signup" className="btn-secondary h-11 px-6">
                 처음이라면 회원가입
               </Link>
             </>
           )}
           {profile?.role === "student" && (
             <>
-              <Link href="/reserve" className="btn h-11 bg-white px-6 text-brand-700 hover:bg-brand-50">
+              <Link href="/reserve" className="btn-primary h-11 px-6">
                 상담 예약하기 <ArrowRight size={16} />
               </Link>
-              <Link href="/my" className="btn h-11 border border-white/40 px-6 text-white hover:bg-white/10">
+              <Link href="/my" className="btn-secondary h-11 px-6">
                 내 예약 보기
               </Link>
             </>
           )}
           {profile?.role === "admin" && (
-            <Link href="/admin" className="btn h-11 bg-white px-6 text-brand-700 hover:bg-brand-50">
+            <Link href="/admin" className="btn-primary h-11 px-6">
               관리자 페이지로 <ArrowRight size={16} />
             </Link>
           )}

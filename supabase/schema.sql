@@ -80,6 +80,17 @@ create table if not exists public.settings (
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
+-- 방문록 (관리자가 날짜별로 쓰는 기록, 학생에게는 보이지 않음)
+create table if not exists public.visit_logs (
+  id          bigint generated always as identity primary key,
+  log_date    date not null,
+  visitor     text not null default '' check (char_length(visitor) <= 50),
+  content     text not null check (char_length(content) between 1 and 5000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists visit_logs_date_idx on public.visit_logs (log_date);
+
 -- 기본 상담 유형 (처음 한 번만)
 insert into public.counseling_types (name, sort_order)
 select v.name, v.ord
@@ -190,6 +201,9 @@ end;
 $$;
 drop trigger if exists reservations_touch on public.reservations;
 create trigger reservations_touch before update on public.reservations
+  for each row execute function public.touch_updated_at();
+drop trigger if exists visit_logs_touch on public.visit_logs;
+create trigger visit_logs_touch before update on public.visit_logs
   for each row execute function public.touch_updated_at();
 
 -- ---------------------------------------------------------------------
@@ -464,6 +478,7 @@ grant usage on schema public to anon, authenticated;
 grant select on public.profiles, public.counseling_types, public.periods, public.slots,
                 public.reservations, public.settings to authenticated;
 grant insert, update, delete on public.counseling_types, public.periods, public.slots to authenticated;
+grant select, insert, update, delete on public.visit_logs to authenticated;
 grant update, delete on public.reservations to authenticated;
 grant update on public.settings to authenticated;
 grant usage on all sequences in schema public to authenticated;
@@ -478,6 +493,7 @@ alter table public.periods          enable row level security;
 alter table public.slots            enable row level security;
 alter table public.reservations     enable row level security;
 alter table public.settings         enable row level security;
+alter table public.visit_logs       enable row level security;
 
 -- profiles: 본인 또는 관리자만 조회. 학생은 이름만 수정 가능(역할 변경 불가)
 drop policy if exists profiles_select on public.profiles;
@@ -528,6 +544,11 @@ drop policy if exists settings_select on public.settings;
 create policy settings_select on public.settings for select to authenticated using (true);
 drop policy if exists settings_admin on public.settings;
 create policy settings_admin on public.settings for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- visit_logs: 관리자만 조회·작성·수정·삭제
+drop policy if exists visit_logs_admin on public.visit_logs;
+create policy visit_logs_admin on public.visit_logs for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
 -- 함수 실행 권한: 비로그인(anon)은 사용 불가, 내부용 함수는 직접 호출 불가

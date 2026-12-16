@@ -9,6 +9,7 @@ const BACKUPS = [
   ["students", "학생 목록", "학번 · 이름 · 상담 횟수"],
   ["slots", "상담 시간대", "날짜·교시별 시간대와 신청 현황"],
   ["types", "상담 유형", "유형 목록과 사용 여부"],
+  ["visits", "방문록", "날짜별 방문 기록 전체"],
 ] as const;
 
 export default async function AdminSettings() {
