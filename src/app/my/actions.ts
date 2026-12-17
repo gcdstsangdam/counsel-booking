@@ -14,17 +14,6 @@ export async function cancelAction(_: ActionState, fd: FormData): Promise<Action
   return { ok: true, message: "취소되었습니다." };
 }
 
-export async function changePasswordAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireUser();
-  const password = String(fd.get("password") ?? "");
-  if (password.length < 6) return { ok: false, message: "비밀번호는 6자 이상이어야 합니다." };
-  if (password !== String(fd.get("password2") ?? "")) return { ok: false, message: "비밀번호 확인이 일치하지 않습니다." };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { ok: false, message: "변경에 실패했습니다. (이전과 같은 비밀번호는 쓸 수 없어요)" };
-  return { ok: true, message: "비밀번호가 변경되었습니다." };
-}
-
 export async function updateProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const me = await requireUser();
   const name = String(fd.get("name") ?? "").trim();

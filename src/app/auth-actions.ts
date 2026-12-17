@@ -10,7 +10,8 @@ const ID_RE = /^[0-9A-Za-z_-]{3,20}$/;
 
 function safeNext(v: FormDataEntryValue | null): string {
   const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "";
+  // "/\evil.com" 같은 주소는 브라우저가 외부 사이트로 해석하므로 막음
+  return /^\/(?![\/\\])[^\s\\]*$/.test(s) ? s : "";
 }
 
 export async function loginAction(_: ActionState, fd: FormData): Promise<ActionState> {

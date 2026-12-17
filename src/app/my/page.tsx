@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { TZ, bySlot, kstDateKey, periodName, slotLabel } from "@/lib/format";
 import type { ReservationRow } from "@/lib/types";
-import { cancelAction, changePasswordAction, updateProfileAction } from "./actions";
+import { cancelAction, updateProfileAction } from "./actions";
+import { changeMyPasswordAction } from "../password-actions";
 
 function DateBlock({ iso }: { iso: string }) {
   const d = new Date(iso);
@@ -114,15 +115,19 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
           </div>
           <SubmitButton className="btn-secondary">저장</SubmitButton>
         </ActionForm>
-        <ActionForm action={changePasswordAction} className="card space-y-4" resetOnSuccess>
+        <ActionForm action={changeMyPasswordAction} className="card space-y-4" resetOnSuccess>
           <h2 className="section-title flex items-center gap-2"><KeyRound size={18} className="text-slate-400" /> 비밀번호 변경</h2>
+          <div>
+            <label className="label" htmlFor="cpw">현재 비밀번호</label>
+            <input id="cpw" name="current_password" type="password" className="input" autoComplete="current-password" required />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="pw">새 비밀번호</label>
               <input id="pw" name="password" type="password" minLength={6} className="input" autoComplete="new-password" required />
             </div>
             <div>
-              <label className="label" htmlFor="pw2">확인</label>
+              <label className="label" htmlFor="pw2">새 비밀번호 확인</label>
               <input id="pw2" name="password2" type="password" minLength={6} className="input" autoComplete="new-password" required />
             </div>
           </div>

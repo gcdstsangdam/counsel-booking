@@ -20,7 +20,7 @@ export default async function AdminStudents({ searchParams }: PageProps<"/admin/
     .eq("role", "student")
     .order("student_no");
   if (query) {
-    const safe = query.replace(/[%,()*]/g, "");
+    const safe = query.replace(/[%,()*"\\:.]/g, "").slice(0, 30);
     req = req.or(`name.ilike.%${safe}%,student_no.ilike.%${safe}%`);
   }
   const { data } = await req;

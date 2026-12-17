@@ -571,3 +571,9 @@ grant execute on function public.admin_move_reservation(bigint, date, bigint) to
 create or replace function public.ping()
 returns text language sql stable as $$ select 'ok'::text $$;
 grant execute on function public.ping() to anon, authenticated;
+
+-- 보조 함수도 비로그인 사용자는 호출하지 못하게 (RLS 정책 평가에는 authenticated 권한으로 쓰임)
+revoke execute on function public.is_admin() from public, anon;
+revoke execute on function public.kst_today() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.kst_today() to authenticated;

@@ -1,8 +1,9 @@
-import { Download, FileSpreadsheet, Settings2 } from "lucide-react";
+import { Download, FileSpreadsheet, KeyRound, Settings2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { updateSettingsAction } from "../actions";
+import { changeMyPasswordAction } from "../../password-actions";
 
 const BACKUPS = [
   ["reservations", "전체 상담 기록", "모든 예약 · 상태 · 상담 목적 · 메모"],
@@ -19,6 +20,26 @@ export default async function AdminSettings() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title="설정 · 백업" />
+
+      <ActionForm action={changeMyPasswordAction} resetOnSuccess className="card space-y-4">
+        <h2 className="section-title flex items-center gap-2"><KeyRound size={18} className="text-slate-400" /> 관리자 비밀번호 변경</h2>
+        <div>
+          <label className="label" htmlFor="cur-pw">현재 비밀번호</label>
+          <input id="cur-pw" name="current_password" type="password" className="input" autoComplete="current-password" required />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="new-pw">새 비밀번호</label>
+            <input id="new-pw" name="password" type="password" minLength={8} maxLength={72} className="input" autoComplete="new-password" required />
+          </div>
+          <div>
+            <label className="label" htmlFor="new-pw2">새 비밀번호 확인</label>
+            <input id="new-pw2" name="password2" type="password" minLength={8} maxLength={72} className="input" autoComplete="new-password" required />
+          </div>
+        </div>
+        <p className="text-xs text-slate-500">8자 이상. 숫자만 나열한 비밀번호(00000000, 12345678 등)는 쓸 수 없어요.</p>
+        <SubmitButton className="btn-secondary" pendingText="확인 중…">비밀번호 변경</SubmitButton>
+      </ActionForm>
 
       <ActionForm action={updateSettingsAction} className="card space-y-5">
         <h2 className="section-title flex items-center gap-2"><Settings2 size={18} className="text-slate-400" /> 예약 설정</h2>

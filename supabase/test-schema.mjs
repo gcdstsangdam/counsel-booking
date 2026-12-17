@@ -217,6 +217,51 @@ check("빈 방문록 거부", !!vle.error);
 const vld = await as(admin, () => tryq(`delete from visit_logs where id=$1 returning id`, [vl.rows?.[0]?.id ?? 0]));
 check("관리자 방문록 삭제", vld.rows?.length === 1);
 
+// ---------- 보안 점검: 권한 상승·인젝션 ----------
+{
+  const r1 = await as(s1, () => tryq(`update profiles set role='admin' where id=$1 returning id`, [s1]));
+  check("학생이 자기 역할을 admin 으로 변경 불가", !!r1.error || (r1.rows?.length ?? 0) === 0);
+  const r2 = await as(s1, () => tryq(`update profiles set name='해킹' where id=$1 returning id`, [s2]));
+  check("학생이 다른 학생 이름 변경 불가", !!r2.error || (r2.rows?.length ?? 0) === 0);
+  const r3 = await as(s1, () => tryq(`select count(*)::int c from profiles`));
+  check("학생은 자기 프로필만 조회", r3.rows?.[0]?.c === 1);
+  const r4 = await as(s1, () => tryq(`insert into profiles (id, student_no, name, role) values (gen_random_uuid(), 'x999', 'x', 'admin')`));
+  check("학생이 관리자 프로필 직접 생성 불가", !!r4.error);
+  const r5 = await as(s1, () => tryq(`update settings set close_before_days=0 returning id`));
+  check("학생 설정 변경 불가", !!r5.error || (r5.rows?.length ?? 0) === 0);
+  const r6 = await as(s1, () => tryq(`select admin_add_walkin(kst_today(), 1, '1', 'x', null, '', 'completed')`));
+  check("학생 방문 등록 함수 거부", !!r6.error);
+  const r7 = await as(s1, () => tryq(`select generate_slots(kst_today(), kst_today(), array[1,2,3,4,5], array[1]::bigint[], 1, '')`));
+  check("학생 시간대 생성 함수 거부", !!r7.error);
+  const r8 = await as(s1, () => tryq(`delete from reservations returning id`));
+  check("학생 예약 삭제 불가", !!r8.error || (r8.rows?.length ?? 0) === 0);
+  const r9 = await as(s1, () => tryq(`delete from slots returning id`));
+  check("학생 시간대 삭제 불가", !!r9.error || (r9.rows?.length ?? 0) === 0);
+  const r10 = await as(null, () => tryq(`select count(*)::int c from reservations`));
+  check("비로그인 예약 조회 불가", !!r10.error || r10.rows?.[0]?.c === 0);
+  const r11 = await as(null, () => tryq(`select slot_availability(kst_today(), kst_today())`));
+  check("비로그인 함수 호출 불가", !!r11.error);
+  const r11b = await as(null, () => tryq(`select is_admin()`));
+  check("비로그인 is_admin 호출 불가", !!r11b.error);
+  const r12 = await as(null, () => tryq(`select count(*)::int c from profiles`));
+  check("비로그인 학생 목록 조회 불가", !!r12.error || r12.rows?.[0]?.c === 0);
+  // 함수 인자에 SQL 을 넣어도 값으로만 취급되는지
+  const evil = "x'); delete from reservations; --";
+  const before = (await tryq(`select count(*)::int c from reservations`)).rows[0].c;
+  const r13 = await as(admin, () => tryq(`select admin_add_walkin(kst_today() + 3, 1, $1, $1, (select id from counseling_types order by id limit 1), $1, 'completed')`, [evil]));
+  const after = (await tryq(`select count(*)::int c from reservations`)).rows[0].c;
+  check("인젝션 문자열은 그대로 저장되고 실행되지 않음", !r13.error && after === before + 1);
+  const stored = await tryq(`select guest_name from reservations where guest_name=$1`, [evil]);
+  check("저장된 값이 원문 그대로", stored.rows?.length === 1);
+  await tryq(`delete from reservations where guest_name=$1`, [evil]);
+  const r14 = await as(s1, () => tryq(`select book_slot(1, 1, '대면', $1)`, ["'; update profiles set role='admin'; --"]));
+  const role = await tryq(`select role from profiles where id=$1`, [s1]);
+  check("예약 목적에 SQL 을 넣어도 역할 변경 안 됨", role.rows[0].role === "student");
+  void r14;
+  const r15 = await as(s1, () => tryq(`select count(*)::int c from auth.users`));
+  check("학생이 auth.users(비밀번호 해시) 조회 불가", !!r15.error);
+}
+
 // service_role (관리자 생성 스크립트) 이 profiles 를 읽고 수정할 수 있는지
 await db.exec("set role service_role");
 const sr = await tryq(`update profiles set role='admin' where student_no='admin' returning id`);
